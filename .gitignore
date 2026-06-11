@@ -6,5 +6,7 @@ __pycache__/
 venv/
 *.pt
 *.ckpt
+# ... except the committed trained checkpoint (results reproducibility)
+!models/spatial_gnn.pt
 .streamlit/
 .DS_Store

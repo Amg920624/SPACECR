@@ -31,6 +31,9 @@ from torch import Tensor, nn
 from sparc_r.api.schemas import Piece
 from sparc_r.graph_reasoning.attention_layers import MultiHeadSpatialAttention
 
+# The pose head's (dx, dy) outputs are in units of POSE_SCALE pixels.
+POSE_SCALE = 100.0
+
 
 class SpatialGNN(nn.Module):
     """Spatial graph reasoning network for assembly hypothesis scoring."""
@@ -42,9 +45,16 @@ class SpatialGNN(nn.Module):
         num_layers: int = 3,
         num_heads: int = 4,
         dropout: float = 0.1,
+        color_block: tuple[int, int] = (16, 28),
     ) -> None:
         super().__init__()
         self.node_dim = node_dim
+        # Slice of the node feature vector holding per-side mean colors
+        # (4 sides x RGB, see encoders.color_encoder). Used to compute an
+        # explicit 4x4 side-color cross-distance matrix per candidate pair —
+        # a relational inductive bias without which the pair heads fail to
+        # discover the "one quadrant of A matches one of B" structure.
+        self.color_block = color_block
         self.input_proj = nn.Linear(node_dim, hidden_dim)
         self.layers = nn.ModuleList(
             [
@@ -57,16 +67,27 @@ class SpatialGNN(nn.Module):
         )
         self.dropout = nn.Dropout(dropout)
 
-        pair_in = hidden_dim * 2 + 3  # h_i, h_j, (dx, dy, dist)
-        self.compat_head = nn.Sequential(
-            nn.Linear(pair_in, hidden_dim), nn.ReLU(), nn.Linear(hidden_dim, 1)
-        )
-        self.pose_head = nn.Sequential(
-            nn.Linear(pair_in, hidden_dim), nn.ReLU(), nn.Linear(hidden_dim, 4)
-        )  # dx, dy, sin(rot), cos(rot)
-        self.uncertainty_head = nn.Sequential(
-            nn.Linear(pair_in, hidden_dim), nn.ReLU(), nn.Linear(hidden_dim, 1)
-        )  # log-variance
+        # Pair heads see the GNN embeddings *and* the raw node features:
+        # relational cues like "one color quadrant of A matches one of B"
+        # survive in x but can be smeared by message passing, so the skip
+        # connection is load-bearing for compatibility learning.
+        pair_in = (hidden_dim + node_dim) * 2 + 3 + 16  # + (dx,dy,dist) + 4x4 colors
+        # The pair vector mixes very different scales (normalized embeddings,
+        # raw features, similarities); LayerNorm conditions it for the heads.
+        self.pair_norm = nn.LayerNorm(pair_in)
+
+        def head(out_dim: int) -> nn.Sequential:
+            return nn.Sequential(
+                nn.Linear(pair_in, hidden_dim),
+                nn.ReLU(),
+                nn.Linear(hidden_dim, hidden_dim),
+                nn.ReLU(),
+                nn.Linear(hidden_dim, out_dim),
+            )
+
+        self.compat_head = head(1)
+        self.pose_head = head(4)         # dx, dy, sin(rot), cos(rot)
+        self.uncertainty_head = head(1)  # log-variance
 
     # ------------------------------------------------------------------
     def encode(self, x: Tensor, pos: Tensor, edge_index: Tensor) -> Tensor:
@@ -100,7 +121,29 @@ class SpatialGNN(nn.Module):
         src, dst = candidate_edges
         delta = pos[dst] - pos[src]
         dist = delta.norm(dim=-1, keepdim=True)
-        pair = torch.cat([h[src], h[dst], delta / 100.0, dist / 100.0], dim=-1)
+        s0, s1 = self.color_block
+        n_sides = (s1 - s0) // 3
+        ca = x[src][:, s0:s1].view(-1, n_sides, 3)
+        cb = x[dst][:, s0:s1].view(-1, n_sides, 3)
+        # (E, 4, 4): similarity between every side color of A and of B.
+        # The exp kernel rescales raw distances (matches ~0.01, mismatches
+        # ~0.1) into a well-conditioned [0, 1] feature: ~0.8 vs ~0.1.
+        color_cross = torch.exp(
+            -(ca.unsqueeze(2) - cb.unsqueeze(1)).norm(dim=-1) / 0.05
+        )
+        pair = torch.cat(
+            [
+                h[src],
+                h[dst],
+                x[src],
+                x[dst],
+                delta / 100.0,
+                dist / 100.0,
+                color_cross.flatten(1),
+            ],
+            dim=-1,
+        )
+        pair = self.pair_norm(pair)
 
         compat = torch.sigmoid(self.compat_head(pair)).squeeze(-1)
         pose_raw = self.pose_head(pair)
@@ -244,6 +287,53 @@ def scene_to_tensors(
             keys.append((a, b))
     edge_index = torch.tensor([src, dst], dtype=torch.long)
     return x, pos, edge_index, keys
+
+
+def gnn_pair_predictions(
+    model: SpatialGNN,
+    pieces: list[Piece],
+    graph: nx.Graph,
+    pairs: list[tuple[str, str]],
+) -> dict[tuple[str, str], dict]:
+    """Score arbitrary ordered (piece_a, piece_b) pairs with the GNN.
+
+    Message passing runs over the spatial graph topology; the requested
+    pairs are scored as candidate edges regardless of whether the graph
+    connects them. Returns ``{(a, b): {compatibility, pose, uncertainty}}``
+    with pose as (dx, dy, rotation_deg) of A relative to B.
+    """
+    if not pairs:
+        return {}
+    index = {p.piece_id: i for i, p in enumerate(pieces)}
+    x = torch.tensor([p.feature_vector() for p in pieces], dtype=torch.float32)
+    pos = torch.tensor([p.centroid for p in pieces], dtype=torch.float32)
+    src, dst = [], []
+    for u, v in graph.edges():
+        src.extend([index[u], index[v]])
+        dst.extend([index[v], index[u]])
+    if not src:  # degenerate graph: self-loops keep message passing defined
+        src = dst = list(range(len(pieces)))
+    edge_index = torch.tensor([src, dst], dtype=torch.long)
+    cand = torch.tensor(
+        [[index[a] for a, _ in pairs], [index[b] for _, b in pairs]],
+        dtype=torch.long,
+    )
+    model.eval()
+    with torch.no_grad():
+        out = model(x, pos, edge_index, candidate_edges=cand)
+    return {
+        pair: {
+            "compatibility": float(out["compatibility"][i]),
+            # The pose head predicts dx, dy in units of POSE_SCALE pixels.
+            "pose": (
+                float(out["pose"][i, 0]) * POSE_SCALE,
+                float(out["pose"][i, 1]) * POSE_SCALE,
+                float(out["pose"][i, 2]),
+            ),
+            "uncertainty": float(out["uncertainty"][i]),
+        }
+        for i, pair in enumerate(pairs)
+    }
 
 
 def gnn_edge_outputs(

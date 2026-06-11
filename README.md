@@ -154,12 +154,53 @@ network with:
 * a minimal supervised `fit` loop with gradient accumulation, and checkpoint
   save/load.
 
-**Honesty note:** the MVP ships the GNN *untrained*. The pipeline runs on the
-deterministic, explainable baseline scorer by default (`gnn.enabled: false`);
-enabling the GNN blends its (currently uninformative) attention/uncertainty
-into ranking without breaking the loop. Training the GNN on generated
-puzzles is the first item of future work — the synthetic generator already
-provides unlimited labeled pairs via `true_relative_pose`.
+A **trained checkpoint** ships at `models/spatial_gnn.pt` (trained on 90
+synthetic scenes with rotation augmentation; see Training & evaluation
+below). The pipeline still defaults to the baseline scorer
+(`gnn.enabled: false`); set `gnn.enabled: true` with
+`gnn.checkpoint: models/spatial_gnn.pt` and `gnn.mode: blend|only` to use it.
+
+**Pose convention (important):** the GNN predicts the pose of A *in B's
+presented frame* — the only frame identifiable from rotation-augmented
+features. Since the pipeline normalizes placed pieces to orientation 0, this
+coincides with the solved frame at inference time.
+
+## Training & evaluation
+
+```bash
+# Generate synthetic supervised data and train the Spatial-GNN
+python -m sparc_r.training.train_gnn --scenes 90 --epochs 600
+
+# Run the full evaluation suite (offline metrics + A-E system comparison)
+python -m sparc_r.evaluation.run_evaluation --checkpoint models/spatial_gnn.pt
+```
+
+The training set (`sparc_r/training/dataset.py`) contains positive/negative
+piece pairs, true relative poses, rotation labels (via per-piece rotation
+augmentation that permutes side-color quadrants), edge compatibility labels
+and puzzle-level solution graphs; `export_jsonl` dumps it for external use.
+
+The evaluation suite (`sparc_r/evaluation/`) measures: top-1/top-5 pair
+compatibility accuracy, relative pose error, attempts-to-solve, success rate
+with memory and symbolic rules ablated, uncertainty calibration (ECE, Brier,
+uncertainty–error correlation), and failure recovery. Reports land in
+[`reports/`](reports/evaluation_report.md). Headline results (held-out
+3x3–5x5 scenes, 6 seeds per size):
+
+| configuration | success rate | recovery after failure | mean failure streak |
+|---|---|---|---|
+| A. baseline only | 0.94 | 0.00 | 2.8 |
+| B. GNN only | 0.33 | 0.00 | 71.1 |
+| C. baseline + GNN | 0.78 | 0.00 | 20.8 |
+| D. + memory | **1.00** | 0.88 | 0.3 |
+| E. + memory + symbolic rules | **1.00** | **1.00** | 0.4 |
+
+Offline, the trained GNN reaches 0.962 top-1 pair accuracy with by far the
+best calibration (ECE 0.018 vs 0.741 for the baseline) and the only positive
+uncertainty–error correlation (0.44) — while the deterministic baseline has
+the best raw top-1 (0.994) but wildly overconfident scores. Memory is what
+turns a good scorer into a system that finishes: without it the loop reranks
+identically after a failure and stalls.
 
 ## Data schemas
 
@@ -220,6 +261,8 @@ sparc_r/
     planning/       hypothesis_generator.py, action_planner.py, symbolic_rules.py, ranking.py
     simulation/     puzzle_generator.py, puzzle_environment.py, action_simulator.py
     feedback/       feedback_processor.py, learning_update.py
+    training/       dataset.py (labeled pairs/poses/graphs), train_gnn.py
+    evaluation/     metrics.py, scorers.py, run_evaluation.py (A-E comparison)
     visualization/  dashboard.py (Streamlit), graph_viewer.py, hypothesis_viewer.py
     tests/          unit tests per module + test_e2e.py (full loop)
     configs/        default.yaml

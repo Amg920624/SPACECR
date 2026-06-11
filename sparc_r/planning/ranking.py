@@ -21,6 +21,7 @@ def compute_final_score(breakdown: ScoreBreakdown, weights: dict) -> float:
     return float(
         weights["visual"] * breakdown.visual_compatibility
         + weights["shape"] * breakdown.shape_compatibility
+        + weights.get("neural", 0.0) * breakdown.neural_compatibility
         + weights["attention"] * breakdown.graph_attention_score
         + weights["symbolic"] * breakdown.symbolic_rule_bonus
         + weights["memory"] * breakdown.memory_bonus

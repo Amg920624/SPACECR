@@ -125,6 +125,7 @@ class ScoreBreakdown(BaseModel):
 
     visual_compatibility: float = 0.0
     shape_compatibility: float = 0.0
+    neural_compatibility: float = 0.0  # trained GNN pair score (blend/only modes)
     graph_attention_score: float = 0.0
     symbolic_rule_bonus: float = 0.0
     memory_bonus: float = 0.0

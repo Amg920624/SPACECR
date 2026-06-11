@@ -34,6 +34,7 @@ ranking:
   weights:
     visual: 1.0
     shape: 1.5
+    neural: 1.0   # trained GNN pair compatibility (zero contribution when gnn off)
     attention: 0.5
     symbolic: 1.0
     memory: 1.0
@@ -43,6 +44,7 @@ ranking:
   min_score: -10.0         # hypotheses below this are discarded
 
 symbolic_rules:
+  enabled: true            # ablation switch: false disables all rule bonuses
   corner_bonus: 0.5        # corners-first
   border_bonus: 0.25       # borders before interior
   low_uncertainty_bonus: 0.2
@@ -51,6 +53,7 @@ symbolic_rules:
   color_continuity_bonus: 0.2
 
 memory:
+  enabled: true            # ablation switch: false ignores memory during ranking
   failed_attempt_penalty: 0.6   # per failed attempt on the same (pair, rotation)
   max_failed_penalty: 4.0
   block_after_failures: 2       # hard-skip a (pair, rotation) after this many failures
@@ -59,7 +62,9 @@ memory:
   persist_dir: null        # set to a path to persist memory as JSON
 
 gnn:
-  enabled: false           # MVP default: baseline scorer only. Set true to blend GNN scores.
+  enabled: false           # default: baseline scorer only. Set true to use the GNN.
+  mode: blend              # blend: mix GNN scores with the baseline | only: GNN drives scoring
+  checkpoint: null         # path to a trained checkpoint (e.g. models/spatial_gnn.pt)
   hidden_dim: 64
   num_layers: 3
   num_heads: 4

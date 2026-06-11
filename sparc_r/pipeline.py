@@ -115,15 +115,25 @@ class SparcPipeline:
         """Lazy import keeps torch optional for baseline-only runs."""
         from sparc_r.graph_reasoning.spatial_gnn import SpatialGNN
 
-        node_dim = len(self.scene.pieces[0].feature_vector())
         g = self.cfg.gnn
-        self.gnn = SpatialGNN(
-            node_dim=node_dim,
-            hidden_dim=int(g.hidden_dim),
-            num_layers=int(g.num_layers),
-            num_heads=int(g.num_heads),
-            dropout=float(g.dropout),
-        )
+        checkpoint = g.get("checkpoint")
+        if checkpoint:
+            self.gnn = SpatialGNN.load_checkpoint(
+                checkpoint,
+                hidden_dim=int(g.hidden_dim),
+                num_layers=int(g.num_layers),
+                num_heads=int(g.num_heads),
+                dropout=float(g.dropout),
+            )
+        else:
+            node_dim = len(self.scene.pieces[0].feature_vector())
+            self.gnn = SpatialGNN(
+                node_dim=node_dim,
+                hidden_dim=int(g.hidden_dim),
+                num_layers=int(g.num_layers),
+                num_heads=int(g.num_heads),
+                dropout=float(g.dropout),
+            )
         self.gnn.eval()
 
     # ------------------------------------------------------------------
@@ -139,16 +149,33 @@ class SparcPipeline:
         )
         self.last_graph = graph
 
-        attention, gnn_unc = {}, {}
+        attention, gnn_predictions = {}, {}
         if self.gnn is not None:
-            from sparc_r.graph_reasoning.spatial_gnn import gnn_edge_outputs
+            from sparc_r.graph_reasoning.spatial_gnn import (
+                gnn_edge_outputs,
+                gnn_pair_predictions,
+            )
 
-            attention, _compat, gnn_unc = gnn_edge_outputs(
+            attention, _compat, _unc = gnn_edge_outputs(
                 self.gnn, self.scene.pieces, graph
+            )
+            # Score exactly the candidate pairs the generator will consider:
+            # every unplaced piece against every placed anchor.
+            placed = self.spatial_memory.placed_ids()
+            unplaced = self.spatial_memory.unplaced_ids()
+            anchors = placed if placed else set(self.spatial_memory.pieces)
+            pairs = [
+                (a, b)
+                for a in sorted(unplaced)
+                for b in sorted(anchors)
+                if a != b
+            ]
+            gnn_predictions = gnn_pair_predictions(
+                self.gnn, self.scene.pieces, graph, pairs
             )
 
         hypotheses = self.generator.generate(
-            graph, attention_scores=attention, gnn_uncertainty=gnn_unc
+            graph, attention_scores=attention, gnn_predictions=gnn_predictions
         )
 
         # Recalibrate confidence with what feedback has taught us so far.

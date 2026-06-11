@@ -1,0 +1,917 @@
+{
+  "offline": {
+    "baseline": {
+      "top1_accuracy": 0.9938271604938271,
+      "top5_accuracy": 1.0,
+      "pose_xy_error_px": 0.0,
+      "pose_rotation_error_deg": 0.0,
+      "calibration": {
+        "ece": 0.741313994923517,
+        "brier": 0.6814730724857236,
+        "uncertainty_error_correlation": -0.14231106529404056,
+        "n_pairs": 5472
+      }
+    },
+    "gnn": {
+      "top1_accuracy": 0.9621759259259259,
+      "top5_accuracy": 1.0,
+      "pose_xy_error_px": 14.564638508044133,
+      "pose_rotation_error_deg": 12.395897457762667,
+      "calibration": {
+        "ece": 0.018347739682510408,
+        "brier": 0.033774297765962843,
+        "uncertainty_error_correlation": 0.4367828358849839,
+        "n_pairs": 5472
+      }
+    },
+    "blend": {
+      "top1_accuracy": 0.9735648148148148,
+      "top5_accuracy": 1.0,
+      "pose_xy_error_px": 0.0,
+      "pose_rotation_error_deg": 0.0,
+      "calibration": {
+        "ece": 0.5242579378239525,
+        "brier": 0.3535524284191301,
+        "uncertainty_error_correlation": -0.21356275604263128,
+        "n_pairs": 5472
+      }
+    }
+  },
+  "online": {
+    "A_baseline": {
+      "aggregate": {
+        "n_runs": 18,
+        "success_rate": 0.9444444444444444,
+        "mean_attempts_when_solved": 16.11764705882353,
+        "mean_pieces_placed_fraction": 0.9753086419753088,
+        "mean_recovery_rate": 0.0,
+        "runs_with_failures": 1,
+        "mean_failure_streak": 2.7777777777777777
+      },
+      "runs": [
+        {
+          "solved": true,
+          "attempts": 8,
+          "successes": 8,
+          "pieces_placed": 9,
+          "pieces_total": 9,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 8,
+          "successes": 8,
+          "pieces_placed": 9,
+          "pieces_total": 9,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": false,
+          "attempts": 54,
+          "successes": 4,
+          "pieces_placed": 5,
+          "pieces_total": 9,
+          "recovery_rate": 0.0,
+          "mean_failure_streak": 50.0
+        },
+        {
+          "solved": true,
+          "attempts": 8,
+          "successes": 8,
+          "pieces_placed": 9,
+          "pieces_total": 9,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 8,
+          "successes": 8,
+          "pieces_placed": 9,
+          "pieces_total": 9,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 8,
+          "successes": 8,
+          "pieces_placed": 9,
+          "pieces_total": 9,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 15,
+          "successes": 15,
+          "pieces_placed": 16,
+          "pieces_total": 16,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 15,
+          "successes": 15,
+          "pieces_placed": 16,
+          "pieces_total": 16,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 15,
+          "successes": 15,
+          "pieces_placed": 16,
+          "pieces_total": 16,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 15,
+          "successes": 15,
+          "pieces_placed": 16,
+          "pieces_total": 16,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 15,
+          "successes": 15,
+          "pieces_placed": 16,
+          "pieces_total": 16,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 15,
+          "successes": 15,
+          "pieces_placed": 16,
+          "pieces_total": 16,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 24,
+          "successes": 24,
+          "pieces_placed": 25,
+          "pieces_total": 25,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 24,
+          "successes": 24,
+          "pieces_placed": 25,
+          "pieces_total": 25,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 24,
+          "successes": 24,
+          "pieces_placed": 25,
+          "pieces_total": 25,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 24,
+          "successes": 24,
+          "pieces_placed": 25,
+          "pieces_total": 25,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 24,
+          "successes": 24,
+          "pieces_placed": 25,
+          "pieces_total": 25,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 24,
+          "successes": 24,
+          "pieces_placed": 25,
+          "pieces_total": 25,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        }
+      ]
+    },
+    "B_gnn_only": {
+      "aggregate": {
+        "n_runs": 18,
+        "success_rate": 0.3333333333333333,
+        "mean_attempts_when_solved": 11.5,
+        "mean_pieces_placed_fraction": 0.566033950617284,
+        "mean_recovery_rate": 0.0,
+        "runs_with_failures": 12,
+        "mean_failure_streak": 71.05555555555556
+      },
+      "runs": [
+        {
+          "solved": false,
+          "attempts": 54,
+          "successes": 0,
+          "pieces_placed": 1,
+          "pieces_total": 9,
+          "recovery_rate": 0.0,
+          "mean_failure_streak": 54.0
+        },
+        {
+          "solved": false,
+          "attempts": 54,
+          "successes": 3,
+          "pieces_placed": 4,
+          "pieces_total": 9,
+          "recovery_rate": 0.0,
+          "mean_failure_streak": 51.0
+        },
+        {
+          "solved": true,
+          "attempts": 8,
+          "successes": 8,
+          "pieces_placed": 9,
+          "pieces_total": 9,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 8,
+          "successes": 8,
+          "pieces_placed": 9,
+          "pieces_total": 9,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": false,
+          "attempts": 54,
+          "successes": 4,
+          "pieces_placed": 5,
+          "pieces_total": 9,
+          "recovery_rate": 0.0,
+          "mean_failure_streak": 50.0
+        },
+        {
+          "solved": true,
+          "attempts": 8,
+          "successes": 8,
+          "pieces_placed": 9,
+          "pieces_total": 9,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 15,
+          "successes": 15,
+          "pieces_placed": 16,
+          "pieces_total": 16,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": false,
+          "attempts": 96,
+          "successes": 1,
+          "pieces_placed": 2,
+          "pieces_total": 16,
+          "recovery_rate": 0.0,
+          "mean_failure_streak": 95.0
+        },
+        {
+          "solved": true,
+          "attempts": 15,
+          "successes": 15,
+          "pieces_placed": 16,
+          "pieces_total": 16,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 15,
+          "successes": 15,
+          "pieces_placed": 16,
+          "pieces_total": 16,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": false,
+          "attempts": 96,
+          "successes": 2,
+          "pieces_placed": 3,
+          "pieces_total": 16,
+          "recovery_rate": 0.0,
+          "mean_failure_streak": 94.0
+        },
+        {
+          "solved": false,
+          "attempts": 96,
+          "successes": 1,
+          "pieces_placed": 2,
+          "pieces_total": 16,
+          "recovery_rate": 0.0,
+          "mean_failure_streak": 95.0
+        },
+        {
+          "solved": false,
+          "attempts": 150,
+          "successes": 16,
+          "pieces_placed": 17,
+          "pieces_total": 25,
+          "recovery_rate": 0.0,
+          "mean_failure_streak": 134.0
+        },
+        {
+          "solved": false,
+          "attempts": 150,
+          "successes": 13,
+          "pieces_placed": 14,
+          "pieces_total": 25,
+          "recovery_rate": 0.0,
+          "mean_failure_streak": 137.0
+        },
+        {
+          "solved": false,
+          "attempts": 150,
+          "successes": 4,
+          "pieces_placed": 5,
+          "pieces_total": 25,
+          "recovery_rate": 0.0,
+          "mean_failure_streak": 146.0
+        },
+        {
+          "solved": false,
+          "attempts": 150,
+          "successes": 6,
+          "pieces_placed": 7,
+          "pieces_total": 25,
+          "recovery_rate": 0.0,
+          "mean_failure_streak": 144.0
+        },
+        {
+          "solved": false,
+          "attempts": 150,
+          "successes": 8,
+          "pieces_placed": 9,
+          "pieces_total": 25,
+          "recovery_rate": 0.0,
+          "mean_failure_streak": 142.0
+        },
+        {
+          "solved": false,
+          "attempts": 150,
+          "successes": 13,
+          "pieces_placed": 14,
+          "pieces_total": 25,
+          "recovery_rate": 0.0,
+          "mean_failure_streak": 137.0
+        }
+      ]
+    },
+    "C_baseline_gnn": {
+      "aggregate": {
+        "n_runs": 18,
+        "success_rate": 0.7777777777777778,
+        "mean_attempts_when_solved": 15.571428571428571,
+        "mean_pieces_placed_fraction": 0.8938271604938272,
+        "mean_recovery_rate": 0.0,
+        "runs_with_failures": 4,
+        "mean_failure_streak": 20.77777777777778
+      },
+      "runs": [
+        {
+          "solved": true,
+          "attempts": 8,
+          "successes": 8,
+          "pieces_placed": 9,
+          "pieces_total": 9,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 8,
+          "successes": 8,
+          "pieces_placed": 9,
+          "pieces_total": 9,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 8,
+          "successes": 8,
+          "pieces_placed": 9,
+          "pieces_total": 9,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": false,
+          "attempts": 54,
+          "successes": 2,
+          "pieces_placed": 3,
+          "pieces_total": 9,
+          "recovery_rate": 0.0,
+          "mean_failure_streak": 52.0
+        },
+        {
+          "solved": false,
+          "attempts": 54,
+          "successes": 4,
+          "pieces_placed": 5,
+          "pieces_total": 9,
+          "recovery_rate": 0.0,
+          "mean_failure_streak": 50.0
+        },
+        {
+          "solved": true,
+          "attempts": 8,
+          "successes": 8,
+          "pieces_placed": 9,
+          "pieces_total": 9,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 15,
+          "successes": 15,
+          "pieces_placed": 16,
+          "pieces_total": 16,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 15,
+          "successes": 15,
+          "pieces_placed": 16,
+          "pieces_total": 16,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 15,
+          "successes": 15,
+          "pieces_placed": 16,
+          "pieces_total": 16,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 15,
+          "successes": 15,
+          "pieces_placed": 16,
+          "pieces_total": 16,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 15,
+          "successes": 15,
+          "pieces_placed": 16,
+          "pieces_total": 16,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 15,
+          "successes": 15,
+          "pieces_placed": 16,
+          "pieces_total": 16,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": false,
+          "attempts": 150,
+          "successes": 14,
+          "pieces_placed": 15,
+          "pieces_total": 25,
+          "recovery_rate": 0.0,
+          "mean_failure_streak": 136.0
+        },
+        {
+          "solved": false,
+          "attempts": 150,
+          "successes": 14,
+          "pieces_placed": 15,
+          "pieces_total": 25,
+          "recovery_rate": 0.0,
+          "mean_failure_streak": 136.0
+        },
+        {
+          "solved": true,
+          "attempts": 24,
+          "successes": 24,
+          "pieces_placed": 25,
+          "pieces_total": 25,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 24,
+          "successes": 24,
+          "pieces_placed": 25,
+          "pieces_total": 25,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 24,
+          "successes": 24,
+          "pieces_placed": 25,
+          "pieces_total": 25,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 24,
+          "successes": 24,
+          "pieces_placed": 25,
+          "pieces_total": 25,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        }
+      ]
+    },
+    "D_plus_memory": {
+      "aggregate": {
+        "n_runs": 18,
+        "success_rate": 1.0,
+        "mean_attempts_when_solved": 16.0,
+        "mean_pieces_placed_fraction": 1.0,
+        "mean_recovery_rate": 0.875,
+        "runs_with_failures": 4,
+        "mean_failure_streak": 0.2777777777777778
+      },
+      "runs": [
+        {
+          "solved": true,
+          "attempts": 8,
+          "successes": 8,
+          "pieces_placed": 9,
+          "pieces_total": 9,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 8,
+          "successes": 8,
+          "pieces_placed": 9,
+          "pieces_total": 9,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 8,
+          "successes": 8,
+          "pieces_placed": 9,
+          "pieces_total": 9,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 9,
+          "successes": 8,
+          "pieces_placed": 9,
+          "pieces_total": 9,
+          "recovery_rate": 1.0,
+          "mean_failure_streak": 1.0
+        },
+        {
+          "solved": true,
+          "attempts": 10,
+          "successes": 8,
+          "pieces_placed": 9,
+          "pieces_total": 9,
+          "recovery_rate": 0.5,
+          "mean_failure_streak": 2.0
+        },
+        {
+          "solved": true,
+          "attempts": 8,
+          "successes": 8,
+          "pieces_placed": 9,
+          "pieces_total": 9,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 15,
+          "successes": 15,
+          "pieces_placed": 16,
+          "pieces_total": 16,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 15,
+          "successes": 15,
+          "pieces_placed": 16,
+          "pieces_total": 16,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 15,
+          "successes": 15,
+          "pieces_placed": 16,
+          "pieces_total": 16,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 15,
+          "successes": 15,
+          "pieces_placed": 16,
+          "pieces_total": 16,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 15,
+          "successes": 15,
+          "pieces_placed": 16,
+          "pieces_total": 16,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 15,
+          "successes": 15,
+          "pieces_placed": 16,
+          "pieces_total": 16,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 26,
+          "successes": 24,
+          "pieces_placed": 25,
+          "pieces_total": 25,
+          "recovery_rate": 1.0,
+          "mean_failure_streak": 1.0
+        },
+        {
+          "solved": true,
+          "attempts": 25,
+          "successes": 24,
+          "pieces_placed": 25,
+          "pieces_total": 25,
+          "recovery_rate": 1.0,
+          "mean_failure_streak": 1.0
+        },
+        {
+          "solved": true,
+          "attempts": 24,
+          "successes": 24,
+          "pieces_placed": 25,
+          "pieces_total": 25,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 24,
+          "successes": 24,
+          "pieces_placed": 25,
+          "pieces_total": 25,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 24,
+          "successes": 24,
+          "pieces_placed": 25,
+          "pieces_total": 25,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 24,
+          "successes": 24,
+          "pieces_placed": 25,
+          "pieces_total": 25,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        }
+      ]
+    },
+    "E_plus_rules": {
+      "aggregate": {
+        "n_runs": 18,
+        "success_rate": 1.0,
+        "mean_attempts_when_solved": 16.166666666666668,
+        "mean_pieces_placed_fraction": 1.0,
+        "mean_recovery_rate": 1.0,
+        "runs_with_failures": 7,
+        "mean_failure_streak": 0.3888888888888889
+      },
+      "runs": [
+        {
+          "solved": true,
+          "attempts": 8,
+          "successes": 8,
+          "pieces_placed": 9,
+          "pieces_total": 9,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 8,
+          "successes": 8,
+          "pieces_placed": 9,
+          "pieces_total": 9,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 8,
+          "successes": 8,
+          "pieces_placed": 9,
+          "pieces_total": 9,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 8,
+          "successes": 8,
+          "pieces_placed": 9,
+          "pieces_total": 9,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 8,
+          "successes": 8,
+          "pieces_placed": 9,
+          "pieces_total": 9,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 9,
+          "successes": 8,
+          "pieces_placed": 9,
+          "pieces_total": 9,
+          "recovery_rate": 1.0,
+          "mean_failure_streak": 1.0
+        },
+        {
+          "solved": true,
+          "attempts": 15,
+          "successes": 15,
+          "pieces_placed": 16,
+          "pieces_total": 16,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 15,
+          "successes": 15,
+          "pieces_placed": 16,
+          "pieces_total": 16,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 16,
+          "successes": 15,
+          "pieces_placed": 16,
+          "pieces_total": 16,
+          "recovery_rate": 1.0,
+          "mean_failure_streak": 1.0
+        },
+        {
+          "solved": true,
+          "attempts": 15,
+          "successes": 15,
+          "pieces_placed": 16,
+          "pieces_total": 16,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 15,
+          "successes": 15,
+          "pieces_placed": 16,
+          "pieces_total": 16,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 16,
+          "successes": 15,
+          "pieces_placed": 16,
+          "pieces_total": 16,
+          "recovery_rate": 1.0,
+          "mean_failure_streak": 1.0
+        },
+        {
+          "solved": true,
+          "attempts": 26,
+          "successes": 24,
+          "pieces_placed": 25,
+          "pieces_total": 25,
+          "recovery_rate": 1.0,
+          "mean_failure_streak": 1.0
+        },
+        {
+          "solved": true,
+          "attempts": 24,
+          "successes": 24,
+          "pieces_placed": 25,
+          "pieces_total": 25,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        },
+        {
+          "solved": true,
+          "attempts": 26,
+          "successes": 24,
+          "pieces_placed": 25,
+          "pieces_total": 25,
+          "recovery_rate": 1.0,
+          "mean_failure_streak": 1.0
+        },
+        {
+          "solved": true,
+          "attempts": 25,
+          "successes": 24,
+          "pieces_placed": 25,
+          "pieces_total": 25,
+          "recovery_rate": 1.0,
+          "mean_failure_streak": 1.0
+        },
+        {
+          "solved": true,
+          "attempts": 25,
+          "successes": 24,
+          "pieces_placed": 25,
+          "pieces_total": 25,
+          "recovery_rate": 1.0,
+          "mean_failure_streak": 1.0
+        },
+        {
+          "solved": true,
+          "attempts": 24,
+          "successes": 24,
+          "pieces_placed": 25,
+          "pieces_total": 25,
+          "recovery_rate": NaN,
+          "mean_failure_streak": 0.0
+        }
+      ]
+    }
+  }
+}
