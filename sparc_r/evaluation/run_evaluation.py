@@ -148,6 +148,129 @@ def online_evaluation(
 
 
 # ---------------------------------------------------------------------------
+# Robustness study: degrade perception, measure who survives
+# ---------------------------------------------------------------------------
+
+ROBUSTNESS_CONDITIONS: dict[str, dict] = {
+    "clean": {},
+    "color_noise_0.10": {"color_sigma": 0.10},
+    "color_noise_0.20": {"color_sigma": 0.20},
+    "edge_flips_0.15": {"edge_flip_prob": 0.15},
+    "periodic_texture": {"image_style": "periodic"},
+}
+
+ROBUSTNESS_SYSTEMS: dict[str, dict] = {
+    # Full systems (memory + rules on); the question is whether the learned
+    # scorer helps when perception degrades.
+    "baseline_system": {"gnn": False, "mode": "blend", "memory": True, "rules": True},
+    "blend_system": {"gnn": True, "mode": "blend", "memory": True, "rules": True},
+}
+
+
+def _noisy_scene(rows: int, cols: int, seed: int, condition: dict):
+    import numpy as np
+
+    from sparc_r.encoders.piece_feature_encoder import encode_pieces
+    from sparc_r.perception.noise import apply_perception_noise
+
+    scene = generate_puzzle(
+        rows=rows,
+        cols=cols,
+        piece_size=80,
+        seed=seed,
+        image_style=condition.get("image_style", "gradient_blobs"),
+    )
+    apply_perception_noise(
+        scene.pieces,
+        color_sigma=float(condition.get("color_sigma", 0.0)),
+        edge_flip_prob=float(condition.get("edge_flip_prob", 0.0)),
+        rng=np.random.default_rng(seed + 99991),
+    )
+    encode_pieces(scene.pieces, piece_images=scene.piece_images)
+    return scene
+
+
+def robustness_evaluation(
+    checkpoint: Path, seeds_per_condition: int = 4, rows: int = 4, cols: int = 4,
+    budget_factor: int = 6,
+) -> dict:
+    """Offline top-1 + online success across perception degradation levels."""
+    gnn_scorer = GNNScorer(checkpoint)
+    scorers = {
+        "baseline": BaselineScorer(),
+        "gnn": gnn_scorer,
+        "blend": BlendScorer(gnn_scorer),
+    }
+    results: dict = {}
+    for cond_name, condition in ROBUSTNESS_CONDITIONS.items():
+        entry: dict = {"offline_top1": {}, "online": {}}
+        scenes = [
+            _noisy_scene(rows, cols, EVAL_SEED_BASE + 500 + s, condition)
+            for s in range(seeds_per_condition)
+        ]
+        for name, scorer in scorers.items():
+            accs = [topk_accuracy(scorer.score(sc), sc)["top1_accuracy"] for sc in scenes]
+            entry["offline_top1"][name] = float(sum(accs) / len(accs))
+
+        for sys_name, spec in ROBUSTNESS_SYSTEMS.items():
+            runs = []
+            for s in range(seeds_per_condition):
+                cfg = make_pipeline_config(
+                    spec, checkpoint, rows, cols, EVAL_SEED_BASE + 500 + s
+                )
+                cfg["puzzle"]["image_style"] = condition.get(
+                    "image_style", "gradient_blobs"
+                )
+                cfg["puzzle"]["perception_noise"] = {
+                    "color_sigma": condition.get("color_sigma", 0.0),
+                    "edge_flip_prob": condition.get("edge_flip_prob", 0.0),
+                }
+                pipe = SparcPipeline(cfg)
+                trace = pipe.run(max_steps=rows * cols * budget_factor)
+                runs.append(run_metrics(trace, pieces_total=rows * cols))
+            entry["online"][sys_name] = aggregate_runs(runs)
+        results[cond_name] = entry
+        print(
+            f"{cond_name:18s} top1 base={entry['offline_top1']['baseline']:.2f} "
+            f"gnn={entry['offline_top1']['gnn']:.2f} | success "
+            f"base_sys={entry['online']['baseline_system']['success_rate']:.2f} "
+            f"blend_sys={entry['online']['blend_system']['success_rate']:.2f}"
+        )
+    return results
+
+
+def save_robustness_plot(robustness: dict, path: Path) -> None:
+    conditions = list(robustness)
+    x = range(len(conditions))
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.5), sharex=True)
+    for scorer in ("baseline", "gnn", "blend"):
+        axes[0].plot(
+            x, [robustness[c]["offline_top1"][scorer] for c in conditions],
+            marker="o", label=scorer,
+        )
+    axes[0].set_ylabel("top-1 pair accuracy")
+    axes[0].set_title("Offline scorer accuracy vs perception degradation")
+    axes[0].legend()
+    for sys_name in ROBUSTNESS_SYSTEMS:
+        axes[1].plot(
+            x,
+            [robustness[c]["online"][sys_name]["success_rate"] for c in conditions],
+            marker="s", label=sys_name,
+        )
+    axes[1].set_ylabel("puzzle success rate")
+    axes[1].set_title("Full-system success vs perception degradation")
+    axes[1].legend()
+    for ax in axes:
+        ax.set_xticks(list(x))
+        ax.set_xticklabels(conditions, rotation=20, ha="right")
+        ax.set_ylim(0, 1.05)
+        ax.grid(alpha=0.3)
+    fig.tight_layout()
+    fig.savefig(path, dpi=120)
+    plt.close(fig)
+
+
+# ---------------------------------------------------------------------------
 # Reporting
 # ---------------------------------------------------------------------------
 
@@ -205,6 +328,7 @@ def write_report(
     online: dict,
     out_dir: Path,
     setup: dict,
+    robustness: dict | None = None,
 ) -> Path:
     lines = [
         "# SPARC-R Evaluation Report",
@@ -320,10 +444,54 @@ def write_report(
         f"{rules_on['mean_attempts_when_solved']:.1f}; success rate "
         f"{mem_on['success_rate']:.2f} -> {rules_on['success_rate']:.2f}.",
         "",
+    ]
+
+    if robustness:
+        lines += [
+            "## 5. Robustness under perception degradation",
+            "",
+            "Observed edge colors and tab/blank classifications are corrupted "
+            "(simulated detector errors); the simulator ground truth stays "
+            "clean. Systems below run with memory + rules enabled.",
+            "",
+        ]
+        rows = []
+        for cond, entry in robustness.items():
+            rows.append(
+                [
+                    cond,
+                    f"{entry['offline_top1']['baseline']:.2f}",
+                    f"{entry['offline_top1']['gnn']:.2f}",
+                    f"{entry['offline_top1']['blend']:.2f}",
+                    f"{entry['online']['baseline_system']['success_rate']:.2f}",
+                    f"{entry['online']['blend_system']['success_rate']:.2f}",
+                ]
+            )
+        lines.append(
+            _md_table(
+                [
+                    "condition",
+                    "top-1 baseline",
+                    "top-1 GNN",
+                    "top-1 blend",
+                    "success: baseline system",
+                    "success: blend system",
+                ],
+                rows,
+            )
+        )
+        lines += ["", "![robustness](robustness.png)", ""]
+
+    lines += [
         "## Notes & caveats",
         "",
         "- Configurations A-C share the no-memory limitation by design: they "
         "measure raw scorer quality inside the loop, not a deployable system.",
+        "- An earlier version of this study exposed a brittleness: a hard "
+        "tab/tab veto in the compatibility model made the true hypothesis "
+        "unproposable when one edge was misclassified (success 0.33 under "
+        "edge flips). The geometric gate is now soft (same-type observations "
+        "stay proposable at low rank), recovering success to ~0.83.",
         "- Pose rotation labels are 0 deg for canonical eval scenes; the GNN's "
         "rotation head is exercised by rotation-augmented training/validation "
         "(see training curve and `models/spatial_gnn.history.json`).",
@@ -377,13 +545,20 @@ def main() -> None:
         args.checkpoint, sizes, args.seeds_per_size, args.budget_factor
     )
 
+    print("\n== Robustness under perception degradation ==")
+    robustness = robustness_evaluation(
+        args.checkpoint, seeds_per_condition=args.seeds_per_size,
+        budget_factor=args.budget_factor,
+    )
+    save_robustness_plot(robustness, args.out / "robustness.png")
+
     save_reliability_plot(reliability, args.out / "calibration.png")
     save_training_curve(
         args.checkpoint.with_suffix(".history.json"),
         args.out / "training_curve.png",
     )
 
-    results = {"offline": offline, "online": online}
+    results = {"offline": offline, "online": online, "robustness": robustness}
     (args.out / "evaluation_results.json").write_text(
         json.dumps(results, indent=2, default=float)
     )
@@ -391,6 +566,7 @@ def main() -> None:
         offline,
         online,
         args.out,
+        robustness=robustness,
         setup={
             "sizes": sizes,
             "seeds_per_size": args.seeds_per_size,

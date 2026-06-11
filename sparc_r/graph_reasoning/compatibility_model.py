@@ -52,11 +52,21 @@ class MatingCandidate:
         )
 
 
+# Observed edge types come from perception and can be wrong. A same-type
+# (tab/tab or blank/blank) observation therefore gets a small non-zero score
+# instead of a hard veto: the candidate stays proposable, ranked low, and
+# memory-driven exploration can still reach it if better options fail.
+# Flat edges keep the hard veto — a straight border edge is a reliable
+# observation and genuinely never mates.
+SAME_TYPE_SCORE = 0.15
+
+
 def geometric_complement(edge_a: EdgeType, edge_b: EdgeType) -> float:
-    """1.0 for tab/blank complements, else 0 (flat edges never mate)."""
+    """1.0 for tab/blank complements, small for same-type (possible
+    misperception), 0 when a flat edge is involved."""
     if EdgeType.FLAT in (edge_a, edge_b):
         return 0.0
-    return 1.0 if edge_a != edge_b else 0.0
+    return 1.0 if edge_a != edge_b else SAME_TYPE_SCORE
 
 
 def shape_similarity(piece_a: Piece, piece_b: Piece) -> float:
@@ -104,10 +114,16 @@ def score_pair(
                 piece_b.edge_color_profiles.get(sb, []),
             )
             dx, dy, rot = relative_pose_for_mating(sa, sb, piece_size)
-            reasons = [
-                f"{ea.value} edge of {piece_a.piece_id}.{sa} complements "
-                f"{eb.value} edge of {piece_b.piece_id}.{sb}",
-            ]
+            if geo >= 1.0:
+                reasons = [
+                    f"{ea.value} edge of {piece_a.piece_id}.{sa} complements "
+                    f"{eb.value} edge of {piece_b.piece_id}.{sb}",
+                ]
+            else:
+                reasons = [
+                    f"observed edge types conflict ({ea.value}/{eb.value}) — "
+                    "kept as a low-ranked candidate in case of misperception",
+                ]
             if color > 0.75:
                 reasons.append("strong color continuity across the mating edge")
             elif color < 0.35:

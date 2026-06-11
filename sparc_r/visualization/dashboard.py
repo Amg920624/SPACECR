@@ -10,6 +10,8 @@ simulation, and give human feedback that updates the system's memory.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pandas as pd
 import streamlit as st
 
@@ -24,12 +26,34 @@ st.set_page_config(page_title="SPARC-R", layout="wide")
 
 
 # ---------------------------------------------------------------------------
-def make_pipeline(rows: int, cols: int, seed: int, topology: str, use_gnn: bool) -> SparcPipeline:
+TRAINED_CHECKPOINT = Path("models/spatial_gnn.pt")
+
+
+def make_pipeline(
+    rows: int,
+    cols: int,
+    seed: int,
+    topology: str,
+    use_gnn: bool,
+    image_style: str = "gradient_blobs",
+    color_sigma: float = 0.0,
+    edge_flip_prob: float = 0.0,
+) -> SparcPipeline:
+    checkpoint = str(TRAINED_CHECKPOINT) if TRAINED_CHECKPOINT.exists() else None
     cfg = load_config(
         overrides={
-            "puzzle": {"rows": rows, "cols": cols, "seed": seed},
+            "puzzle": {
+                "rows": rows,
+                "cols": cols,
+                "seed": seed,
+                "image_style": image_style,
+                "perception_noise": {
+                    "color_sigma": color_sigma,
+                    "edge_flip_prob": edge_flip_prob,
+                },
+            },
             "graph": {"topology": topology},
-            "gnn": {"enabled": use_gnn},
+            "gnn": {"enabled": use_gnn, "mode": "blend", "checkpoint": checkpoint},
         }
     )
     return SparcPipeline(cfg)
@@ -46,9 +70,25 @@ with st.sidebar:
         "Graph topology",
         ["knn", "fully_connected", "radius", "delaunay", "mst", "adaptive"],
     )
-    use_gnn = st.checkbox("Blend Spatial-GNN (untrained)", value=False)
+    gnn_available = TRAINED_CHECKPOINT.exists()
+    use_gnn = st.checkbox(
+        "Blend trained Spatial-GNN" if gnn_available else "Blend Spatial-GNN (untrained)",
+        value=gnn_available,
+    )
+    with st.expander("Difficulty / perception noise"):
+        image_style = st.selectbox(
+            "Texture", ["gradient_blobs", "gradient", "periodic", "noise"],
+            help="'periodic' makes color continuity deliberately ambiguous",
+        )
+        color_sigma = st.slider("Edge color noise (sigma)", 0.0, 0.3, 0.0, 0.01)
+        edge_flip_prob = st.slider("Edge type flip probability", 0.0, 0.3, 0.0, 0.01)
     if st.button("Generate puzzle", type="primary") or "pipeline" not in st.session_state:
-        st.session_state.pipeline = make_pipeline(rows, cols, int(seed), topology, use_gnn)
+        st.session_state.pipeline = make_pipeline(
+            rows, cols, int(seed), topology, use_gnn,
+            image_style=image_style,
+            color_sigma=color_sigma,
+            edge_flip_prob=edge_flip_prob,
+        )
         st.session_state.reasoning = st.session_state.pipeline.reason()
         st.session_state.log = []
 

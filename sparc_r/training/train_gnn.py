@@ -121,12 +121,18 @@ def train(
     dropout: float = 0.1,
     checkpoint: Path = DEFAULT_CHECKPOINT,
     augment_rotation: bool = True,
+    augment_noise: bool = True,
+    styles: tuple[str, ...] = ("gradient_blobs", "gradient", "periodic", "noise"),
     verbose: bool = True,
 ) -> TrainResult:
     """Generate data, train the Spatial-GNN, save the best checkpoint."""
     torch.manual_seed(seed)
     samples = generate_dataset(
-        n_scenes=n_scenes, seed=seed, augment_rotation=augment_rotation
+        n_scenes=n_scenes,
+        seed=seed,
+        augment_rotation=augment_rotation,
+        augment_noise=augment_noise,
+        styles=styles,
     )
     n_val = max(1, int(len(samples) * val_fraction))
     train_set, val_set = samples[n_val:], samples[:n_val]
@@ -142,7 +148,7 @@ def train(
         num_heads=num_heads,
         dropout=dropout,
     )
-    opt = torch.optim.Adam(model.parameters(), lr=lr)
+    opt = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs)
 
     history: list[dict] = []
@@ -182,6 +188,7 @@ def main() -> None:
     p.add_argument("--seed", type=int, default=1000)
     p.add_argument("--checkpoint", type=Path, default=DEFAULT_CHECKPOINT)
     p.add_argument("--no-rotation-augment", action="store_true")
+    p.add_argument("--no-noise-augment", action="store_true")
     args = p.parse_args()
 
     result = train(
@@ -191,6 +198,7 @@ def main() -> None:
         seed=args.seed,
         checkpoint=args.checkpoint,
         augment_rotation=not args.no_rotation_augment,
+        augment_noise=not args.no_noise_augment,
     )
     history_path = args.checkpoint.with_suffix(".history.json")
     history_path.write_text(json.dumps(result.history, indent=2))

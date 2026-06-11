@@ -8,7 +8,10 @@ puzzle:
   piece_size: 80          # pixels per piece in the canonical (solved) frame
   scatter_area: [640, 480] # canvas where unplaced pieces are scattered
   seed: 42
-  image_style: gradient_blobs  # gradient | gradient_blobs | noise
+  image_style: gradient_blobs  # gradient | gradient_blobs | noise | periodic
+  perception_noise:
+    color_sigma: 0.0      # Gaussian noise on observed edge color profiles
+    edge_flip_prob: 0.0   # probability of misclassifying a tab/blank side
 
 graph:
   topology: knn            # fully_connected | knn | radius | delaunay | mst | adaptive

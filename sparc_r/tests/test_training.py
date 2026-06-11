@@ -36,14 +36,16 @@ class TestRotationAugmentation:
         p = scene.pieces[0]
         base = np.asarray(rotate_piece_features(p, 0.0))
         rot = np.asarray(rotate_piece_features(p, 90.0))
-        # Shape (first 16) and visual (last 8) blocks unchanged.
+        # Shape (first 16) and visual (28:36) blocks unchanged.
         assert np.allclose(base[:16], rot[:16])
-        assert np.allclose(base[28:], rot[28:])
+        assert np.allclose(base[28:36], rot[28:36])
         # Color block permuted: world top (first quadrant) shows canonical left.
         canonical = base[16:28].reshape(4, 3)  # [top, right, bottom, left]
         rotated = rot[16:28].reshape(4, 3)
         assert np.allclose(rotated[0], canonical[3])  # top <- left
         assert np.allclose(rotated[1], canonical[0])  # right <- top
+        # Edge-type block (36:40) permuted with the same side order.
+        assert np.allclose(rot[36:40], base[36:40][[3, 0, 1, 2]])
 
 
 class TestRecords:
@@ -95,7 +97,7 @@ class TestRecords:
 class TestTensors:
     def test_scene_sample_shapes(self, dataset):
         s = dataset[0]
-        assert s.x.shape == (9, 36)
+        assert s.x.shape == (9, 40)
         assert s.pos.shape == (9, 2)
         assert s.edge_index.shape == (2, 9 * 8)
         assert s.cand_edge_index.shape[1] == len(s.labels) == len(s.pose_targets)

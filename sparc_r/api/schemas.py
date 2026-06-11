@@ -98,9 +98,23 @@ class Piece(BaseModel):
         return PieceRole.INTERIOR
 
     def feature_vector(self) -> list[float]:
-        """Concatenated embedding used as the GNN node feature."""
-        return list(self.shape_embedding) + list(self.color_embedding) + list(
-            self.visual_embedding
+        """Concatenated embedding used as the GNN node feature.
+
+        Layout: shape (16) | per-side colors (12) | visual (8) | per-side
+        edge types (4, in SIDES order: tab=1, blank=-1, flat=0). The edge
+        types come from perception (and may be wrong under noise) — they are
+        observations, not ground truth.
+        """
+        edge_code = {"tab": 1.0, "blank": -1.0, "flat": 0.0}
+        edges = [
+            edge_code[self.edge_features[s].value] if s in self.edge_features else 0.0
+            for s in SIDES
+        ]
+        return (
+            list(self.shape_embedding)
+            + list(self.color_embedding)
+            + list(self.visual_embedding)
+            + edges
         )
 
 

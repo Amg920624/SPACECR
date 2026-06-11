@@ -79,6 +79,19 @@ def _make_source_image(
             img = img * (1 - 0.6 * blob[..., None]) + color * 0.6 * blob[..., None]
     elif style == "noise":
         img = img * 0.5 + rng.uniform(0, 1, size=img.shape) * 0.5
+    elif style == "periodic":
+        # Texture repeating with the piece period: every boundary looks like
+        # every other boundary, so color continuity is deliberately ambiguous.
+        px = 2 * math.pi * (xx % piece_size) / piece_size
+        py = 2 * math.pi * (yy % piece_size) / piece_size
+        img = np.stack(
+            [
+                0.5 + 0.4 * np.sin(px),
+                0.5 + 0.4 * np.sin(py),
+                0.5 + 0.4 * np.sin(px + py),
+            ],
+            axis=-1,
+        )
     return (np.clip(img, 0, 1) * 255).astype(np.uint8)
 
 

@@ -57,19 +57,23 @@ def rotated_side_order(theta: float) -> list[str]:
 def rotate_piece_features(piece: Piece, theta: float) -> list[float]:
     """Feature vector of ``piece`` as seen at rotation ``theta`` (deg, ×90).
 
-    Permutes the color embedding's per-side quadrants (layout: SIDES order ×
-    mean RGB); shape and visual embeddings are rotation-invariant(-ish) and
-    pass through unchanged.
+    Permutes the per-side blocks (color quadrants and edge-type codes) into
+    the rotated side order; shape and visual embeddings are
+    rotation-invariant(-ish) and pass through unchanged.
     """
-    color = np.asarray(piece.color_embedding, dtype=np.float64).reshape(len(SIDES), -1)
+    base = np.asarray(piece.feature_vector(), dtype=np.float64)
+    n_shape = len(piece.shape_embedding)
+    n_color = len(piece.color_embedding)
+    n_visual = len(piece.visual_embedding)
+    color = base[n_shape : n_shape + n_color].reshape(len(SIDES), -1)
+    edges = base[n_shape + n_color + n_visual :]
     canonical_index = {s: i for i, s in enumerate(SIDES)}
-    permuted = np.stack(
-        [color[canonical_index[s]] for s in rotated_side_order(theta)]
-    )
+    order = [canonical_index[s] for s in rotated_side_order(theta)]
     return (
         list(piece.shape_embedding)
-        + permuted.ravel().tolist()
+        + color[order].ravel().tolist()
         + list(piece.visual_embedding)
+        + edges[order].tolist()
     )
 
 
@@ -181,9 +185,25 @@ def build_scene_sample(
     neg_ratio: float = 3.0,
     augment_rotation: bool = True,
     rng: Optional[np.random.Generator] = None,
+    color_sigma: float = 0.0,
+    edge_flip_prob: float = 0.0,
 ) -> SceneSample:
-    """Encode a scene into training tensors with rotation augmentation."""
+    """Encode a scene into training tensors with rotation augmentation.
+
+    ``color_sigma`` / ``edge_flip_prob`` corrupt the observed features with
+    simulated detector noise (labels stay clean): noise augmentation teaches
+    the model not to trust any single cue absolutely.
+    """
     rng = rng or np.random.default_rng(0)
+    if color_sigma or edge_flip_prob:
+        from sparc_r.perception.noise import apply_perception_noise
+
+        apply_perception_noise(
+            scene.pieces,
+            color_sigma=color_sigma,
+            edge_flip_prob=edge_flip_prob,
+            rng=rng,
+        )
     encode_pieces(scene.pieces, piece_images=scene.piece_images)
     ids = [p.piece_id for p in scene.pieces]
     index = {pid: i for i, pid in enumerate(ids)}
@@ -263,20 +283,35 @@ def generate_dataset(
     seed: int = 1000,
     neg_ratio: float = 3.0,
     augment_rotation: bool = True,
+    augment_noise: bool = False,
+    styles: tuple[str, ...] = ("gradient_blobs",),
 ) -> list[SceneSample]:
-    """Generate ``n_scenes`` labeled scenes cycling through ``sizes``.
+    """Generate ``n_scenes`` labeled scenes cycling through ``sizes``/``styles``.
 
     Scene seeds start at ``seed`` so train/eval splits can be kept disjoint
-    by seed range.
+    by seed range. With ``augment_noise``, half the scenes get random
+    perception noise (color sigma up to 0.15, edge flips up to 15%).
     """
     rng = np.random.default_rng(seed)
     samples = []
     for i in range(n_scenes):
         rows, cols = sizes[i % len(sizes)]
-        scene = generate_puzzle(rows=rows, cols=cols, piece_size=80, seed=seed + i)
+        scene = generate_puzzle(
+            rows=rows,
+            cols=cols,
+            piece_size=80,
+            seed=seed + i,
+            image_style=styles[i % len(styles)],
+        )
+        noisy = augment_noise and i % 2 == 1
         samples.append(
             build_scene_sample(
-                scene, neg_ratio=neg_ratio, augment_rotation=augment_rotation, rng=rng
+                scene,
+                neg_ratio=neg_ratio,
+                augment_rotation=augment_rotation,
+                rng=rng,
+                color_sigma=float(rng.uniform(0.02, 0.15)) if noisy else 0.0,
+                edge_flip_prob=float(rng.uniform(0.0, 0.15)) if noisy else 0.0,
             )
         )
     return samples

@@ -78,6 +78,59 @@ class TestPuzzleGenerator:
         ]
 
 
+class TestPerceptionNoise:
+    def test_color_noise_perturbs_profiles(self):
+        from sparc_r.perception.noise import apply_perception_noise
+
+        scene = generate_puzzle(rows=2, cols=2, seed=8)
+        before = np.asarray(scene.pieces[0].edge_color_profiles["top"])
+        apply_perception_noise(
+            scene.pieces, color_sigma=0.1, rng=np.random.default_rng(1)
+        )
+        after = np.asarray(scene.pieces[0].edge_color_profiles["top"])
+        assert not np.allclose(before, after)
+        assert after.min() >= 0.0 and after.max() <= 1.0
+
+    def test_edge_flips_never_touch_flat(self):
+        from sparc_r.perception.noise import apply_perception_noise
+
+        scene = generate_puzzle(rows=3, cols=3, seed=8)
+        flat_before = {
+            (p.piece_id, s)
+            for p in scene.pieces
+            for s, e in p.edge_features.items()
+            if e == EdgeType.FLAT
+        }
+        apply_perception_noise(
+            scene.pieces, edge_flip_prob=1.0, rng=np.random.default_rng(1)
+        )
+        for p in scene.pieces:
+            for s, e in p.edge_features.items():
+                if (p.piece_id, s) in flat_before:
+                    assert e == EdgeType.FLAT
+                else:
+                    assert e != EdgeType.FLAT  # all tab/blank flipped at p=1
+
+    def test_periodic_style_is_ambiguous(self):
+        """Periodic texture: edges at the same boundary phase look alike, so
+        the color cue must NOT uniquely identify the true neighbor."""
+        from sparc_r.encoders.color_encoder import edge_profile_similarity
+
+        scene = generate_puzzle(rows=3, cols=3, seed=8, image_style="periodic")
+        by_id = {p.piece_id: p for p in scene.pieces}
+        pos_to_id = {pos: pid for pid, pos in scene.grid_positions.items()}
+        center = by_id[pos_to_id[(1, 1)]]
+        true_right = by_id[pos_to_id[(1, 2)]]
+        far = by_id[pos_to_id[(1, 0)]]  # NOT the right neighbor
+        sim_true = edge_profile_similarity(
+            center.edge_color_profiles["right"], true_right.edge_color_profiles["left"]
+        )
+        sim_decoy = edge_profile_similarity(
+            center.edge_color_profiles["right"], far.edge_color_profiles["left"]
+        )
+        assert abs(sim_true - sim_decoy) < 0.1  # decoy looks (almost) as good
+
+
 class TestContours:
     def test_contour_closed_shape(self, scene):
         for p in scene.pieces:

@@ -28,7 +28,7 @@ class TestEncoding:
             assert len(p.shape_embedding) == 16
             assert len(p.color_embedding) == 12
             assert len(p.visual_embedding) == 8
-            assert len(p.feature_vector()) == 36
+            assert len(p.feature_vector()) == 40  # +4 per-side edge types
 
     def test_same_shape_similar_embeddings(self, scene):
         import numpy as np
@@ -69,8 +69,15 @@ class TestGraphBuilder:
 
 class TestCompatibility:
     def test_geometric_complement(self):
+        from sparc_r.graph_reasoning.compatibility_model import SAME_TYPE_SCORE
+
         assert geometric_complement(EdgeType.TAB, EdgeType.BLANK) == 1.0
-        assert geometric_complement(EdgeType.TAB, EdgeType.TAB) == 0.0
+        # Same-type observations stay proposable (soft gate: the observed
+        # edge types may be a perception error), but rank far below a
+        # complement.
+        assert geometric_complement(EdgeType.TAB, EdgeType.TAB) == SAME_TYPE_SCORE
+        assert 0.0 < SAME_TYPE_SCORE < 0.5
+        # Flat is a reliable observation: hard veto stands.
         assert geometric_complement(EdgeType.FLAT, EdgeType.BLANK) == 0.0
 
     def test_relative_pose_opposite_sides_zero_rotation(self):

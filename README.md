@@ -195,12 +195,36 @@ uncertainty–error correlation), and failure recovery. Reports land in
 | D. + memory | **1.00** | 0.88 | 0.3 |
 | E. + memory + symbolic rules | **1.00** | **1.00** | 0.4 |
 
-Offline, the trained GNN reaches 0.962 top-1 pair accuracy with by far the
-best calibration (ECE 0.018 vs 0.741 for the baseline) and the only positive
-uncertainty–error correlation (0.44) — while the deterministic baseline has
-the best raw top-1 (0.994) but wildly overconfident scores. Memory is what
+Offline, the trained GNN reaches 0.970 top-1 pair accuracy with by far the
+best calibration (ECE 0.066 vs 0.753 for the baseline) and a positive
+uncertainty–error correlation — while the deterministic baseline has the
+best raw top-1 (0.994) but wildly overconfident scores. Memory is what
 turns a good scorer into a system that finishes: without it the loop reranks
 identically after a failure and stalls.
+
+### Robustness under perception degradation
+
+Clean synthetic scenes flatter the baseline: smooth gradients make color
+continuity nearly perfect evidence. The evaluation therefore also degrades
+the *observations* (`sparc_r/perception/noise.py`: Gaussian noise on edge
+color profiles, tab/blank misclassification) and uses deliberately ambiguous
+textures (`image_style: periodic`), while the simulator ground truth stays
+clean — exactly like detector errors in a physical cell:
+
+| condition | top-1 baseline | top-1 GNN | success: baseline system | success: blend system |
+|---|---|---|---|---|
+| clean | 1.00 | 0.93 | 1.00 | 1.00 |
+| color noise σ=0.10 | 0.52 | **0.77** | 0.67 | **0.83** |
+| color noise σ=0.20 | 0.26 | **0.60** | 0.33 | 0.33 |
+| edge flips 15% | 0.99 | 0.92 | 0.83 | 0.83 |
+| periodic texture | 0.20 | **0.44** | 0.33 | **0.67** |
+
+The noise-augmented GNN degrades far more gracefully than the handcrafted
+baseline, and the blend system doubles success on ambiguous textures. This
+study also exposed (and fixed) a real brittleness: a hard tab/tab veto in
+the compatibility model made the true hypothesis *unproposable* when one
+edge was misclassified — the geometric gate is now soft, recovering
+edge-flip success from 0.33 to 0.83.
 
 ## Data schemas
 

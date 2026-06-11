@@ -66,6 +66,21 @@ class SparcPipeline:
             edge_profile_samples=int(self.cfg.encoders.edge_profile_samples),
         )
 
+        # Simulated detector errors corrupt the *observations* before
+        # encoding; the environment's ground truth stays clean.
+        noise = pz.get("perception_noise") or {}
+        if float(noise.get("color_sigma", 0)) or float(noise.get("edge_flip_prob", 0)):
+            import numpy as np
+
+            from sparc_r.perception.noise import apply_perception_noise
+
+            apply_perception_noise(
+                self.scene.pieces,
+                color_sigma=float(noise.get("color_sigma", 0)),
+                edge_flip_prob=float(noise.get("edge_flip_prob", 0)),
+                rng=np.random.default_rng(int(pz.seed) + 99991),
+            )
+
         enc = self.cfg.encoders
         encode_pieces(
             self.scene.pieces,
