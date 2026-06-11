@@ -1,0 +1,72 @@
+# SPARC-R default configuration.
+# All ranking weights, graph topology choices and model sizes live here so
+# experiments never require code changes.
+
+puzzle:
+  rows: 4
+  cols: 4
+  piece_size: 80          # pixels per piece in the canonical (solved) frame
+  scatter_area: [640, 480] # canvas where unplaced pieces are scattered
+  seed: 42
+  image_style: gradient_blobs  # gradient | gradient_blobs | noise
+
+graph:
+  topology: knn            # fully_connected | knn | radius | delaunay | mst | adaptive
+  knn_k: 6
+  radius: 200.0
+  adaptive_prune_quantile: 0.5  # adaptive: drop the weakest edges below this score quantile
+
+encoders:
+  shape_dim: 16            # Fourier-descriptor shape embedding size
+  color_dim: 12            # color-histogram embedding size
+  visual_dim: 8            # coarse visual patch embedding size
+  edge_profile_samples: 16 # color samples per piece side
+
+ranking:
+  # final_score =
+  #     w_visual * visual_compatibility
+  #   + w_shape  * shape_compatibility
+  #   + w_attention * graph_attention_score
+  #   + w_symbolic  * symbolic_rule_bonus
+  #   + w_memory    * memory_bonus
+  #   - w_uncertainty * uncertainty_penalty
+  #   - w_failed      * failed_attempt_penalty
+  weights:
+    visual: 1.0
+    shape: 1.5
+    attention: 0.5
+    symbolic: 1.0
+    memory: 1.0
+    uncertainty: 0.5
+    failed: 2.0
+  top_k: 10                # hypotheses returned per reasoning step
+  min_score: -10.0         # hypotheses below this are discarded
+
+symbolic_rules:
+  corner_bonus: 0.5        # corners-first
+  border_bonus: 0.25       # borders before interior
+  low_uncertainty_bonus: 0.2
+  uncertainty_threshold: 0.3
+  subassembly_bonus: 0.3   # prefer growing confirmed subassemblies
+  color_continuity_bonus: 0.2
+
+memory:
+  failed_attempt_penalty: 0.6   # per failed attempt on the same (pair, rotation)
+  max_failed_penalty: 4.0
+  block_after_failures: 2       # hard-skip a (pair, rotation) after this many failures
+  confirmed_bonus: 1.0
+  confidence_decay_on_failure: 0.25  # updated_conf = prev_conf * decay
+  persist_dir: null        # set to a path to persist memory as JSON
+
+gnn:
+  enabled: false           # MVP default: baseline scorer only. Set true to blend GNN scores.
+  hidden_dim: 64
+  num_layers: 3
+  num_heads: 4
+  dropout: 0.1
+  mc_dropout_samples: 8    # forward passes for MC-dropout uncertainty
+  blend_weight: 0.3        # GNN score weight when blended with the baseline
+
+simulation:
+  max_steps: 40
+  snap_tolerance: 10.0     # pixels: placement within this distance counts as snapped
